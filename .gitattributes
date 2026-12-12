@@ -1,0 +1,7 @@
+# 论文附件是上游原件，README 里列了 MD5 供逐字节核对。
+# 全局 core.autocrlf=true 会在提交时把 CRLF 折成 LF、检出时再折回 CRLF，
+# 两种都会让本地文件的 MD5 与发布值对不上，所以这几类附件关掉行尾转换。
+# 不写成 papers/** -text，是为了让该目录下的 README.md 仍按普通文本 diff。
+papers/**/*.lean -text
+papers/**/*.c    -text
+papers/**/*.pdf  -text

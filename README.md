@@ -30,6 +30,7 @@ collatz-conjecture/
 │   └── test_cli.py      # 命令行参数解析与端到端出图
 ├── figures/             # 默认输出目录
 ├── lean/                # 数学层（Lean 4），暂为规划文档
+├── papers/              # 收集的论文与配套代码，按来源分目录（如 zenodo-25077247/）
 ├── pyproject.toml
 └── README.md
 ```
@@ -108,7 +109,7 @@ plots.save(plots.figure_trajectory(97, seq), "figures/traj_97.png")
 python -m collatz peaks --lo 1 --hi 1e12 --samples 1000000 --logx --logy
 ```
 
-实测（本机 16 核 Windows / Python 3.14，100 万个种子，1~10^12 均匀取样）：
+实测（本机 16 核 Windows / Python 3.14，100 万个种子，1\~10^12 均匀取样）：
 
 | 后端 | 用时 | 说明 |
 | --- | --- | --- |
@@ -126,16 +127,23 @@ python -m collatz peaks --lo 1 --hi 1e12 --samples 1000000 --logx --logy
 
 ## 两张图
 
-**图 1** `figures/fig1_peaks_1-50.png`：n = 1~50 的序列峰值 `max_k a_k`。
+**图 1** `figures/fig1_peaks_1-50.png`：n = 1\~50 的序列峰值 `max_k a_k`。
 最大峰值 9232，出现在 n = 27 / 31 / 41 / 47（这几条轨迹在 9232 附近汇合）。
 
 **图 2** `figures/fig2_trajectory_27.png`：n = 27 从 a_0 落到 a_111 = 1 的完整轨迹。
 共 111 步，全程峰值 9232，出现在 k = 77；第 96 步首次降到 27 以下。
 
-两图纵轴默认都是 0~10000（峰值 9232 自动取整后的好看上限），高度一致，方便直接对照。
-种子区间拉大到上千后，峰值会散布在 10^2~10^7 之间，这时加 `--logy` 换成对数纵轴：
+两图纵轴默认都是 0\~10000（峰值 9232 自动取整后的好看上限），高度一致，方便直接对照。
+种子区间拉大到上千后，峰值会散布在 10^2\~10^7 之间，这时加 `--logy` 换成对数纵轴：
 每个数量级占同样高度，早期的细节和零星的大峰值都能看见。若种子区间本身也跨数量级
-（比如 1~10^6），再叠加 `--logx` 就是双对数坐标，n 方向的结构同样能展开。
+（比如 1\~10^6），再叠加 `--logx` 就是双对数坐标，n 方向的结构同样能展开。
+
+## 研究资料
+
+- `papers/zenodo-25077247/`：预印本《FR (Function-of-R) Decoupling-by-Bisection Framework》
+  （Zenodo，DOI [10.5281/zenodo.25077247](https://doi.org/10.5281/zenodo.25077247)）的中英文 PDF、
+  配套 `collatz.c` 与 `FR_Collatz.lean`。这是框架性预印本，本身不证明 Collatz 猜想，
+  详见该目录的 README。
 
 ## 下一步可玩
 
