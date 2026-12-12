@@ -19,7 +19,7 @@ class TestEngines(unittest.TestCase):
         seeds = [10**12, 10**12 + 1, 999_999_999_999]
         for engine in fast.available_engines():
             with self.subTest(engine=engine):
-                for seed, value in zip(seeds, fast.peaks(seeds, engine=engine)):
+                for seed, value in zip(seeds, fast.peaks(seeds, engine=engine), strict=True):
                     self.assertGreaterEqual(int(value), seed)
 
     def test_input_validation(self):
@@ -31,7 +31,3 @@ class TestEngines(unittest.TestCase):
     def test_empty_and_dtype(self):
         self.assertEqual(fast.peaks([], engine="numpy").size, 0)
         self.assertEqual(fast.peaks([1, 2, 3], engine="numpy").dtype, np.uint64)
-
-
-if __name__ == "__main__":
-    unittest.main()

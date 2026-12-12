@@ -5,30 +5,26 @@
 """
 
 import math
-from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import matplotlib
+import matplotlib as mpl
 
-matplotlib.use("Agg")
+mpl.use("Agg")
 
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-from matplotlib.figure import Figure
 from matplotlib.ticker import LogLocator, MaxNLocator
 
-__all__ = [
-    "DEFAULT_DPI",
-    "configure",
-    "nice_upper",
-    "nice_ylim",
-    "nice_log_ylim",
-    "figure_peaks",
-    "figure_trajectory",
-    "save",
-]
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from matplotlib.figure import Figure
 
 DEFAULT_DPI = 160
+
+# 点数超过这个量级就丢掉标记点、减细线宽，否则既慢又糊成一团
+_DENSE_POINTS = 5000
 
 # 优先用本机可用的中文字体；DejaVu Sans 作为兜底
 _CJK_FONTS = (
@@ -60,8 +56,8 @@ def nice_upper(value: float) -> int:
     magnitude = 10 ** math.floor(math.log10(value))
     for mult in (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10):
         if mult * magnitude >= value:
-            return int(round(mult * magnitude))
-    return int(round(10 * magnitude))
+            return round(mult * magnitude)
+    return round(10 * magnitude)
 
 
 def nice_ylim(values: Iterable[int]) -> tuple[int, int]:
@@ -85,8 +81,8 @@ def _nice_step(span: float, target: int = 10) -> int:
     magnitude = 10 ** math.floor(math.log10(raw))
     for mult in (1, 2, 5):
         if mult * magnitude >= raw:
-            return max(1, int(round(mult * magnitude)))
-    return max(1, int(round(10 * magnitude)))
+            return max(1, round(mult * magnitude))
+    return max(1, round(10 * magnitude))
 
 
 def _x_ticks(lo: float, hi: float, step: int) -> list[int]:
@@ -94,8 +90,9 @@ def _x_ticks(lo: float, hi: float, step: int) -> list[int]:
     return list(range(int(start), int(hi) + 1, step))
 
 
-def _style_axes(ax, *, xlim: tuple[float, float], ylim: tuple[float, float],
-                logx: bool = False, logy: bool = False) -> None:
+def _style_axes(
+    ax, *, xlim: tuple[float, float], ylim: tuple[float, float], logx: bool = False, logy: bool = False
+) -> None:
     if logx:
         if xlim[0] <= 0:
             raise ValueError("对数横轴的下限必须大于 0")
@@ -132,8 +129,15 @@ def _sci(value: int) -> str:
     return f"${mantissa:.2f}\\times10^{{{exp}}}$"
 
 
-def _annotate(ax, x: float, y: float, text: str, *, offset: tuple[float, float],
-              relpos: tuple[float, float] | None = None) -> None:
+def _annotate(
+    ax,
+    x: float,
+    y: float,
+    text: str,
+    *,
+    offset: tuple[float, float],
+    relpos: tuple[float, float] | None = None,
+) -> None:
     """短箭头标注：文字在 (x, y) 左侧，箭头从左向右指向数据点。
 
     relpos 指定箭头起点在文字框上的相对位置，(1.0, 0.0) = 框右下角。
@@ -178,8 +182,7 @@ def figure_peaks(
 
     lo_n, hi_n = ns[0], ns[-1]
     fig, ax = plt.subplots(figsize=(10, 5.6), dpi=dpi)
-    # 点太多时去掉标记点、减细线宽，否则既慢又糊成一团
-    if len(ns) > 5000:
+    if len(ns) > _DENSE_POINTS:
         ax.plot(ns, peaks, color=_BLUE, linewidth=0.8, marker="")
     else:
         ax.plot(ns, peaks, color=_BLUE, linewidth=1.6, marker="o", markersize=3.6)
@@ -202,10 +205,10 @@ def figure_peaks(
     _style_axes(ax, xlim=xlim, ylim=ylim, logx=logx, logy=logy)
 
     top = max(peaks)
-    tops = [n for n, v in zip(ns, peaks) if v == top]
-    _annotate(ax, tops[0], top,
-              f'最大峰值 {_sci(top)}：n = {"/".join(_sci(t) for t in tops)}',
-              offset=(-42, -12))
+    tops = [n for n, v in zip(ns, peaks, strict=True) if v == top]
+    _annotate(
+        ax, tops[0], top, f"最大峰值 {_sci(top)}：n = {'/'.join(_sci(t) for t in tops)}", offset=(-42, -12)
+    )
 
     fig.tight_layout()
     return fig
@@ -232,8 +235,7 @@ def figure_trajectory(
     k_top = seq.index(top)
 
     fig, ax = plt.subplots(figsize=(11, 5.6), dpi=dpi)
-    ax.plot(range(len(seq)), seq, color=_GREEN, linewidth=1.4,
-            marker="o", markersize=1.6)
+    ax.plot(range(len(seq)), seq, color=_GREEN, linewidth=1.4, marker="o", markersize=1.6)
 
     ax.set_xlabel("迭代步数 $k$")
     ax.set_ylabel("序列值")
@@ -248,14 +250,12 @@ def figure_trajectory(
         ylim = nice_log_ylim(seq) if logy else nice_ylim(seq)
     _style_axes(ax, xlim=(0, k_end), ylim=ylim, logy=logy)
 
-    _annotate(ax, k_top, top, f"全程峰值 {top}（$k = {k_top}$）",
-              offset=(-42, -12), relpos=(1.0, 0.0))
+    _annotate(ax, k_top, top, f"全程峰值 {top}（$k = {k_top}$）", offset=(-42, -12), relpos=(1.0, 0.0))
 
     # 末点：与峰值标注同款（白底框 + 短箭头 + 文字在左）；
     # 末点几乎贴着横轴，文字略上移，箭头仍从框右下角向右指
     ax.plot(k_end, seq[-1], "o", color=_RED, markersize=3, zorder=5)
-    _annotate(ax, k_end, seq[-1], f"落回 1（$k = {k_end}$）",
-              offset=(-42, 24), relpos=(1.0, 0.0))
+    _annotate(ax, k_end, seq[-1], f"落回 1（$k = {k_end}$）", offset=(-42, 24), relpos=(1.0, 0.0))
 
     fig.tight_layout()
     return fig

@@ -11,4 +11,7 @@ dist/
 figures/*.png
 
 # C 内核的编译产物
-collatz/_build/
+src/collatz/_build/
+
+# 锁文件不入库：靠版本区间 + 测试兜底
+uv.lock

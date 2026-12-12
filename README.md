@@ -7,6 +7,7 @@
 | 组件 | 版本 / 位置 |
 | --- | --- |
 | Python | ≥ 3.14（本机 3.14.5，`%LOCALAPPDATA%\Python\bin`，pymanager 管理） |
+| uv | 0.11.14，`uv run` 是唯一入口；锁文件不入库 |
 | matplotlib | 3.11.2（Agg 后端） |
 | 中文字体 | Microsoft YaHei（`WenQuanYi Micro Hei` 等作为多平台兜底候选） |
 | Lean | 尚未安装，见 `lean/README.md` |
@@ -15,13 +16,13 @@
 
 ```
 collatz-conjecture/
-├── collatz/
+├── src/collatz/
 │   ├── __init__.py      # 包入口，导出核心函数
 │   ├── core.py          # T、轨迹、峰值、总停时、停时、奇偶向量
 │   ├── fast.py          # 批量峰值加速后端（C / NumPy / 纯 Python）
 │   ├── _fast.c          # C 内核，首次运行时用 gcc 现场编译
 │   ├── plots.py         # 图 1 / 图 2 的绘制与保存（自动刻度、字体探测）
-│   └── __main__.py      # 命令行入口（stats / peaks / trajectory / figures）
+│   └── cli.py           # 命令行入口（stats / peaks / trajectory / figures）
 ├── tests/
 │   ├── test_core.py     # 数学性质与已知数值
 │   ├── test_fast.py     # 三种计算后端结果一致
@@ -50,22 +51,23 @@ collatz-conjecture/
 
 ```bash
 # 统计：某个种子的轨迹长度、峰值、停时、奇偶向量
-python -m collatz stats 27
+uv run collatz stats 27
 
 # 图 1：任意种子区间的峰值，纵轴/横轴刻度自动取整
-python -m collatz peaks --lo 1 --hi 500
-python -m collatz peaks --lo 1 --hi 5000 --logy          # 对数纵轴
-python -m collatz peaks --lo 1 --hi 5000 --logx --logy   # 双对数（log-log）
-python -m collatz peaks --lo 1 --hi 50 --out figures/peaks.svg --dpi 200
+uv run collatz peaks --lo 1 --hi 500
+uv run collatz peaks --lo 1 --hi 5000 --logy          # 对数纵轴
+uv run collatz peaks --lo 1 --hi 5000 --logx --logy   # 双对数（log-log）
+uv run collatz peaks --lo 1 --hi 50 --out figures/peaks.svg --dpi 200
 
 # 图 2：任意种子的完整轨迹
-python -m collatz trajectory 97
+uv run collatz trajectory 97
 
 # 两图一起出：共用同一纵轴高度，方便上下对照
-python -m collatz figures --lo 1 --hi 50 -n 27 --out-dir figures
+uv run collatz figures --lo 1 --hi 50 -n 27 --out-dir figures
 
-# 测试
-python -m unittest discover -s tests -v
+# 测试：默认 xdist 并行，调试时加 -n 0 串行
+uv run pytest
+uv run pytest -n 0
 ```
 
 | 选项 | 作用于 | 说明 |
@@ -85,19 +87,20 @@ python -m unittest discover -s tests -v
 默认文件名：`fig1_peaks_<lo>-<hi>[-s<N>][-logx|-logy|-loglog].png`、`fig2_trajectory_<n>[-logy].png`，
 线性与对数版不会互相覆盖。轨迹图的横轴是步数 k（从 0 起），因此 `--logx` 只作用于 peaks。
 
-编程调用同样参数化：
+## 开发
 
-```python
-from collatz import core, plots
-
-plots.configure()                                   # 选中文字体
-ns = list(range(1, 101))
-fig = plots.figure_peaks(ns, [core.peak(n) for n in ns], ylim=(0, 50_000), dpi=120)
-plots.save(fig, "figures/peaks_1-100.svg")          # 后缀决定格式
-
-seq = core.trajectory(97)
-plots.save(plots.figure_trajectory(97, seq), "figures/traj_97.png")
+```bash
+uv sync            # 建 .venv 并装依赖 + dev 组；锁文件不入库，靠版本区间与测试兜底
+uv run ruff check  # 规则集 select = ["ALL"]，豁免逐条写在 pyproject.toml
+uv run ruff format # 行宽 110
+uv run pytest      # 默认 4 个 worker 并行；调试时 uv run pytest -n 0
 ```
+
+提交前全局 pre-commit 钩子会跑 lint + format；临时跳过可在仓库根放 `.no-ruff-hook`
+文件，或 `git commit --no-verify`。
+
+为什么默认是 4 而不是 `-n auto`：本机 16 核、29 个测试，每个 worker 都要导入一次
+matplotlib，实测 `-n 4` 2.9 s、串行 4.0 s、`-n auto` 4.9 s（各跑 3 次取中位）。
 
 ## 性能与大区间
 
@@ -106,14 +109,14 @@ plots.save(plots.figure_trajectory(97, seq), "figures/traj_97.png")
 
 ```bash
 # 1~10^12，取 100 万个对数间隔的种子，双对数坐标
-python -m collatz peaks --lo 1 --hi 1e12 --samples 1000000 --logx --logy
+uv run collatz peaks --lo 1 --hi 1e12 --samples 1000000 --logx --logy
 ```
 
-实测（本机 16 核 Windows / Python 3.14，100 万个种子，1\~10^12 均匀取样）：
+实测（本机 16 核 Windows / Python 3.14，100 万个种子，1\~10^12 对数取样）：
 
 | 后端 | 用时 | 说明 |
 | --- | --- | --- |
-| `c` | ≈ 0.6 s | 首次运行时用 gcc 编译 `_fast.c` 到 `collatz/_build/`，之后直接加载 |
+| `c` | ≈ 0.6 s | 首次运行时用 gcc 编译 `_fast.c` 到 `src/collatz/_build/`，之后直接加载 |
 | `numpy` | ≈ 15 s | 所有种子向量化逐轮推进，没有编译器时的默认退路 |
 | `python` | ≈ 15 s | 纯循环，只作对照 |
 

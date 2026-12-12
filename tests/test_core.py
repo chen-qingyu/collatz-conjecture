@@ -14,7 +14,7 @@ class TestCore(unittest.TestCase):
     def test_trajectory_known_values(self):
         self.assertEqual(core.trajectory(1), [1])
         seq = core.trajectory(27)
-        self.assertEqual((seq[0], seq[10], seq[-1]), (27, 214, 1))   # a_0 / a_10 / a_111
+        self.assertEqual((seq[0], seq[10], seq[-1]), (27, 214, 1))  # a_0 / a_10 / a_111
         self.assertEqual(len(seq) - 1, 111)
 
     def test_trajectory_max_steps(self):
@@ -32,7 +32,11 @@ class TestCore(unittest.TestCase):
         self.assertEqual([core.peak(n) for n in (1, 2, 7, 27)], [1, 2, 52, 9232])
         peaks = {n: core.peak(n) for n in range(1, 51)}
         self.assertEqual(max(peaks.values()), 9232)
-        self.assertEqual({n for n, v in peaks.items() if v == 9232}, {27, 31, 41, 47})
+        # 9232 是 1~50 里的已知峰值，提成常量反而看不出指的是哪个数
+        self.assertEqual(
+            {n for n, v in peaks.items() if v == 9232},  # noqa: PLR2004
+            {27, 31, 41, 47},
+        )
 
     def test_stopping_times(self):
         total = {1: 0, 2: 1, 3: 7, 6: 8, 7: 16, 9: 19, 27: 111}
@@ -67,7 +71,3 @@ class TestSanity(unittest.TestCase):
     def test_first_1000_reach_one(self):
         for n in range(1, 1001):
             self.assertEqual(core.trajectory(n)[-1], 1, f"n = {n} 没有落到 1")
-
-
-if __name__ == "__main__":
-    unittest.main()

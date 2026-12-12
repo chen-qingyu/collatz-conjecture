@@ -10,14 +10,13 @@
 """
 
 import ctypes
+import functools
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
-
-__all__ = ["MAX_SAFE_SEED", "c_available", "available_engines", "peaks"]
 
 # 3n+1 不溢出 uint64 的保守上界
 MAX_SAFE_SEED = 10**18
@@ -26,21 +25,14 @@ _PKG = Path(__file__).resolve().parent
 _SOURCE = _PKG / "_fast.c"
 _BUILD = _PKG / "_build"
 
-_c_lib: ctypes.CDLL | None = None
-_c_checked = False
-
 
 def _lib_path() -> Path:
     return _BUILD / ("_fast.dll" if sys.platform == "win32" else "_fast.so")
 
 
+@functools.cache
 def _build_c() -> ctypes.CDLL | None:
     """按需编译并加载 C 内核；编译器缺失或编译失败时返回 None。"""
-    global _c_lib, _c_checked
-    if _c_checked:
-        return _c_lib
-    _c_checked = True
-
     gcc = shutil.which("gcc")
     if not gcc or not _SOURCE.exists():
         return None
@@ -53,8 +45,9 @@ def _build_c() -> ctypes.CDLL | None:
         if sys.platform != "win32":
             cmd.insert(1, "-fPIC")
         try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=120)
-        except (OSError, subprocess.SubprocessError):
+            # 命令由本模块自己拼（gcc 路径 + 包内的源文件路径），不经 shell
+            subprocess.run(cmd, check=True, capture_output=True, timeout=120)  # noqa: S603
+        except OSError, subprocess.SubprocessError:
             return None
 
     try:
@@ -67,7 +60,6 @@ def _build_c() -> ctypes.CDLL | None:
         ctypes.c_size_t,
     ]
     lib.peaks_u64.restype = None
-    _c_lib = lib
     return lib
 
 
@@ -87,8 +79,7 @@ def _peak_python(n: int) -> int:
     m = n
     while n != 1:
         n = n // 2 if n % 2 == 0 else 3 * n + 1
-        if n > m:
-            m = n
+        m = max(m, n)
     return m
 
 

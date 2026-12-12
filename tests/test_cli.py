@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collatz.__main__ import main
+from collatz.cli import main
 
 
 class TestCli(unittest.TestCase):
@@ -59,25 +59,53 @@ class TestCli(unittest.TestCase):
         self.assertIn("n = 3", text)
 
     def test_figures(self):
-        self.run_cli("figures", "--lo", "1", "--hi", "5", "-n", "3",
-                     "--out-dir", str(self.tmp), "--dpi", "72")
+        self.run_cli(
+            "figures", "--lo", "1", "--hi", "5", "-n", "3", "--out-dir", str(self.tmp), "--dpi", "72"
+        )
         self.assertTrue((self.tmp / "fig1_peaks_1-5.png").exists())
         self.assertTrue((self.tmp / "fig2_trajectory_3.png").exists())
 
         # 对数纵轴有独立文件名，不会覆盖线性版
-        self.run_cli("figures", "--lo", "1", "--hi", "50", "--logy",
-                     "--out-dir", str(self.tmp), "--dpi", "72")
+        self.run_cli(
+            "figures", "--lo", "1", "--hi", "50", "--logy", "--out-dir", str(self.tmp), "--dpi", "72"
+        )
         self.assertTrue((self.tmp / "fig1_peaks_1-50-logy.png").exists())
         self.assertFalse((self.tmp / "fig1_peaks_1-50.png").exists())
 
-        text = self.run_cli("figures", "--lo", "1", "--hi", "50", "-n", "27", "--ylim", "0,50000",
-                            "--out-dir", str(self.tmp), "--dpi", "72")
+        text = self.run_cli(
+            "figures",
+            "--lo",
+            "1",
+            "--hi",
+            "50",
+            "-n",
+            "27",
+            "--ylim",
+            "0,50000",
+            "--out-dir",
+            str(self.tmp),
+            "--dpi",
+            "72",
+        )
         self.assertIn("n = 1~50", text)
         self.assertIn("最大峰值", text)
 
     def test_sampled_large_range(self):
-        self.run_cli("peaks", "--lo", "1", "--hi", "1e12", "--samples", "50",
-                     "--logx", "--logy", "--out", str(self.tmp), "--dpi", "72")
+        self.run_cli(
+            "peaks",
+            "--lo",
+            "1",
+            "--hi",
+            "1e12",
+            "--samples",
+            "50",
+            "--logx",
+            "--logy",
+            "--out",
+            str(self.tmp),
+            "--dpi",
+            "72",
+        )
         self.assertEqual(len(list(self.tmp.glob("*.png"))), 1)
 
     def test_limits(self):
@@ -111,12 +139,7 @@ class TestCli(unittest.TestCase):
     def test_no_stderr_noise(self):
         # 不抽样也直接算，不再打印大区间警告
         out = self.tmp / "quiet.png"
-        text, err = self.run_cli_both("peaks", "--lo", "1", "--hi", "20",
-                                      "--out", str(out), "--dpi", "72")
+        text, err = self.run_cli_both("peaks", "--lo", "1", "--hi", "20", "--out", str(out), "--dpi", "72")
         self.assertEqual(err, "")
         self.assertTrue(out.exists())
         self.assertIn("n = 1~20", text)
-
-
-if __name__ == "__main__":
-    unittest.main()

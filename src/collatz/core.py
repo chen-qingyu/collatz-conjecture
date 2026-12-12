@@ -10,23 +10,14 @@
 注意："3x+1" 里的 x 是映射的哑变量，不用作起始种子符号。
 """
 
-__all__ = [
-    "T",
-    "iterate",
-    "trajectory",
-    "peak",
-    "total_stopping_time",
-    "stopping_time",
-    "parity_vector",
-]
-
 
 def _check_seed(n: int) -> None:
     if n < 1:
         raise ValueError(f"种子 n 必须是正整数，收到 {n}")
 
 
-def T(n: int) -> int:
+# T 是 3x+1 文献惯例里的映射记号，改小写反而难认
+def T(n: int) -> int:  # noqa: N802
     """一次 Collatz 迭代。"""
     _check_seed(n)
     return n // 2 if n % 2 == 0 else 3 * n + 1
@@ -63,8 +54,7 @@ def peak(n: int) -> int:
     m = n
     while n != 1:
         n = T(n)
-        if n > m:
-            m = n
+        m = max(m, n)
     return m
 
 

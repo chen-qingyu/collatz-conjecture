@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "collatz-conjecture"
@@ -8,7 +8,60 @@ version = "0.1.0"
 description = "Collatz 3x+1 探索：序列峰值与 n = 27 完整轨迹"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = ["matplotlib>=3.9"]
+dependencies = [
+    "matplotlib>=3.11,<4",
+    "numpy>=2.4,<3",
+]
 
-[tool.setuptools.packages.find]
-include = ["collatz*"]
+[project.scripts]
+collatz = "collatz.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9,<10",
+    "pytest-xdist>=3.8,<4",
+    "ruff>=0.15,<0.16",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/collatz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 4 个 worker 是实测最优：29 个测试、每个 worker 都要导入 matplotlib，
+# -n auto（本机 16 核）反而更慢。调试时用 `uv run pytest -n 0` 串行。
+addopts = "-n 4"
+
+[tool.ruff]
+# 只改行宽：默认 88 会把中文注释和签名折得更碎
+line-length = 110
+
+[tool.ruff.lint]
+# 规则开到最严：全选，再逐条豁免；每条豁免都写清为什么
+select = ["ALL"]
+ignore = [
+    # 中文文案里的全角标点（）、，：是有意用法，不是易混字符
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # 测试沿用 unittest.TestCase：断言自带消息，且 discover 直接可用
+    "PT009",
+    "PT027",
+    # docstring 只写签名表达不了的；D1xx/D2xx 的"每个公开符号都要有"与此冲突
+    "D",
+    # 注解只服务于公开 API 的可读性，偏好里刻意不装类型检查器
+    "ANN",
+    # CLI 的产物就是 stdout，print 是本职
+    "T201",
+    # 报错信息就地写在 raise 里，不为 TRY003/EM 绕一层常量或异常类
+    "EM101",
+    "EM102",
+    "TRY003",
+    # argparse 平铺传参比转发 Namespace 更直白
+    "PLR0913",
+    # tests/ 不需要成为包，pytest 与 unittest discover 都能发现
+    "INP001",
+    # 尾逗号与 ruff format 的换行策略冲突，ruff 官方建议与格式化器同用时关闭
+    "COM812",
+    "ISC001",
+]

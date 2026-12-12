@@ -35,16 +35,16 @@ class TestPlots(unittest.TestCase):
         ns = list(range(1, 51))
         peaks = [core.peak(n) for n in ns]
         self.assertEqual(plots.figure_peaks(ns, peaks).axes[0].get_ylim(), (0.0, 10000.0))
-        self.assertEqual(plots.figure_peaks(ns, peaks, ylim=(0, 50_000)).axes[0].get_ylim(),
-                         (0.0, 50_000.0))
+        self.assertEqual(plots.figure_peaks(ns, peaks, ylim=(0, 50_000)).axes[0].get_ylim(), (0.0, 50_000.0))
         ax = plots.figure_peaks(ns, peaks, logy=True).axes[0]
         self.assertEqual((ax.get_yscale(), ax.get_ylim()), ("log", (1.0, 10_000.0)))
         ax = plots.figure_peaks(ns, peaks, logx=True, logy=True).axes[0]
         self.assertEqual((ax.get_xscale(), ax.get_xlim()), ("log", (1.0, 50.0)))
         # 小区间纵轴自动取到 60
         ns10 = list(range(1, 11))
-        self.assertEqual(plots.figure_peaks(ns10, [core.peak(n) for n in ns10]).axes[0].get_ylim(),
-                         (0.0, 60.0))
+        self.assertEqual(
+            plots.figure_peaks(ns10, [core.peak(n) for n in ns10]).axes[0].get_ylim(), (0.0, 60.0)
+        )
 
     def test_trajectory_axes(self):
         seq = core.trajectory(27)
@@ -58,7 +58,7 @@ class TestPlots(unittest.TestCase):
         plots.configure()
         seq = core.trajectory(3)
         png = plots.save(plots.figure_trajectory(3, seq), self.tmp / "no_suffix")
-        self.assertEqual(png.suffix, ".png")          # 无后缀补 .png
+        self.assertEqual(png.suffix, ".png")  # 无后缀补 .png
         self.assertGreater(png.stat().st_size, 5_000)
         svg = plots.save(plots.figure_trajectory(3, seq), self.tmp / "fig.svg")
         self.assertEqual(svg.suffix, ".svg")
@@ -68,14 +68,10 @@ class TestPlots(unittest.TestCase):
         ns = list(range(1, 51))
         peaks = [core.peak(n) for n in ns]
         with self.assertRaises(ValueError):
-            plots.figure_peaks([1, 2, 3], [1, 2])       # 长度不一致
+            plots.figure_peaks([1, 2, 3], [1, 2])  # 长度不一致
         with self.assertRaises(ValueError):
             plots.figure_peaks([], [])
         with self.assertRaises(ValueError):
             plots.figure_trajectory(1, [])
         with self.assertRaises(ValueError):
-            plots.figure_peaks(ns, peaks, ylim=(0, 10_000), logy=True)   # 对数轴下限 0
-
-
-if __name__ == "__main__":
-    unittest.main()
+            plots.figure_peaks(ns, peaks, ylim=(0, 10_000), logy=True)  # 对数轴下限 0
