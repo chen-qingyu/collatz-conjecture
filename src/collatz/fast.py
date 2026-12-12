@@ -11,6 +11,7 @@
 
 import ctypes
 import functools
+import os
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,32 @@ def _lib_path() -> Path:
     return _BUILD / ("_fast.dll" if sys.platform == "win32" else "_fast.so")
 
 
+def _compile(gcc: str) -> bool:
+    """编译 _fast.c，成功返回 True。
+
+    先写到本进程独占的临时文件，再原子替换到最终路径：并发进程（pytest -n、
+    多个终端同时跑）要么看到旧的完整 DLL、要么看到新的，不会加载到写了一半的文件
+    而静默退回 numpy。
+    """
+    _BUILD.mkdir(exist_ok=True)
+    staged = _BUILD / f"_fast.{os.getpid()}.tmp"
+    cmd = [gcc, "-O3", "-shared", "-static-libgcc", "-o", str(staged), str(_SOURCE)]
+    if sys.platform != "win32":
+        cmd.insert(1, "-fPIC")
+    try:
+        # 命令由本模块自己拼（gcc 路径 + 包内的源文件路径），不经 shell
+        subprocess.run(cmd, check=True, capture_output=True, timeout=120)  # noqa: S603
+    except OSError, subprocess.SubprocessError:
+        staged.unlink(missing_ok=True)
+        return False
+    try:
+        staged.replace(_lib_path())
+    except OSError:
+        # Windows 上目标文件正被别的进程加载时无法替换；那份也是同一源码的产物
+        staged.unlink(missing_ok=True)
+    return _lib_path().exists()
+
+
 @functools.cache
 def _build_c() -> ctypes.CDLL | None:
     """按需编译并加载 C 内核；编译器缺失或编译失败时返回 None。"""
@@ -39,16 +66,8 @@ def _build_c() -> ctypes.CDLL | None:
 
     lib_path = _lib_path()
     up_to_date = lib_path.exists() and lib_path.stat().st_mtime >= _SOURCE.stat().st_mtime
-    if not up_to_date:
-        _BUILD.mkdir(exist_ok=True)
-        cmd = [gcc, "-O3", "-shared", "-static-libgcc", "-o", str(lib_path), str(_SOURCE)]
-        if sys.platform != "win32":
-            cmd.insert(1, "-fPIC")
-        try:
-            # 命令由本模块自己拼（gcc 路径 + 包内的源文件路径），不经 shell
-            subprocess.run(cmd, check=True, capture_output=True, timeout=120)  # noqa: S603
-        except OSError, subprocess.SubprocessError:
-            return None
+    if not up_to_date and not _compile(gcc):
+        return None
 
     try:
         lib = ctypes.CDLL(str(lib_path))
