@@ -9,3 +9,6 @@ dist/
 # 只跟踪仓库里两张默认图（fig1_peaks_1-50.png / fig2_trajectory_27.png），
 # 其余都是本地生成的实验产物，不入库
 figures/*.png
+
+# C 内核的编译产物
+collatz/_build/

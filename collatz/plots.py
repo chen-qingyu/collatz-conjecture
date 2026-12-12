@@ -123,6 +123,15 @@ def _style_axes(ax, *, xlim: tuple[float, float], ylim: tuple[float, float],
     ax.grid(which="minor", alpha=0.12, linestyle=":")
 
 
+def _sci(value: int) -> str:
+    """大数用科学计数法（mathtext），小数字保持原样。"""
+    if value < 10**6:
+        return str(value)
+    exp = math.floor(math.log10(value))
+    mantissa = value / 10**exp
+    return f"${mantissa:.2f}\\times10^{{{exp}}}$"
+
+
 def _annotate(ax, x: float, y: float, text: str, *, offset: tuple[float, float],
               relpos: tuple[float, float] | None = None) -> None:
     """短箭头标注：文字在 (x, y) 左侧，箭头从左向右指向数据点。
@@ -169,7 +178,11 @@ def figure_peaks(
 
     lo_n, hi_n = ns[0], ns[-1]
     fig, ax = plt.subplots(figsize=(10, 5.6), dpi=dpi)
-    ax.plot(ns, peaks, color=_BLUE, linewidth=1.6, marker="o", markersize=3.6)
+    # 点太多时去掉标记点、减细线宽，否则既慢又糊成一团
+    if len(ns) > 5000:
+        ax.plot(ns, peaks, color=_BLUE, linewidth=0.8, marker="")
+    else:
+        ax.plot(ns, peaks, color=_BLUE, linewidth=1.6, marker="o", markersize=3.6)
 
     ax.set_xlabel("起始种子 $n$")
     ax.set_ylabel("序列峰值")
@@ -190,7 +203,8 @@ def figure_peaks(
 
     top = max(peaks)
     tops = [n for n, v in zip(ns, peaks) if v == top]
-    _annotate(ax, tops[0], top, f'最大峰值 {top}：n = {"/".join(map(str, tops))}',
+    _annotate(ax, tops[0], top,
+              f'最大峰值 {_sci(top)}：n = {"/".join(_sci(t) for t in tops)}',
               offset=(-42, -12))
 
     fig.tight_layout()

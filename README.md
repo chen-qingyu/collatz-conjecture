@@ -18,10 +18,14 @@ collatz-conjecture/
 ├── collatz/
 │   ├── __init__.py      # 包入口，导出核心函数
 │   ├── core.py          # T、轨迹、峰值、总停时、停时、奇偶向量
+│   ├── fast.py          # 批量峰值加速后端（C / NumPy / 纯 Python）
+│   ├── _fast.c          # C 内核，首次运行时用 gcc 现场编译
 │   ├── plots.py         # 图 1 / 图 2 的绘制与保存（自动刻度、字体探测）
 │   └── __main__.py      # 命令行入口（stats / peaks / trajectory / figures）
 ├── tests/
 │   ├── test_core.py     # 数学性质与已知数值
+│   ├── test_fast.py     # 三种计算后端结果一致
+│   ├── test_seeds.py    # 抽样策略
 │   ├── test_plots.py    # 绘图参数、自动刻度与保存
 │   └── test_cli.py      # 命令行参数解析与端到端出图
 ├── figures/             # 默认输出目录
@@ -73,8 +77,11 @@ python -m unittest discover -s tests -v
 | `--ylim MIN,MAX` | 全部 | 纵轴范围；缺省按数据自动取整，`figures` 会让两图共用 |
 | `--logy` | 全部 | 纵轴取对数（10 的整数次幂为刻度，带次级网格）；文件名加 `-logy` |
 | `--logx` | peaks | 横轴取对数；与 `--logy` 同开即双对数，文件名加 `-logx` / `-loglog` |
+| `--samples N` | peaks | 只算 N 个抽样种子；`--logx` 时按对数间隔取点，否则均匀间隔 |
 
-默认文件名：`fig1_peaks_<lo>-<hi>[-logx|-logy|-loglog].png`、`fig2_trajectory_<n>[-logy].png`，
+`--hi` 接受科学计数法，例如 `--hi 1e12`。
+
+默认文件名：`fig1_peaks_<lo>-<hi>[-s<N>][-logx|-logy|-loglog].png`、`fig2_trajectory_<n>[-logy].png`，
 线性与对数版不会互相覆盖。轨迹图的横轴是步数 k（从 0 起），因此 `--logx` 只作用于 peaks。
 
 编程调用同样参数化：
@@ -90,6 +97,32 @@ plots.save(fig, "figures/peaks_1-100.svg")          # 后缀决定格式
 seq = core.trajectory(97)
 plots.save(plots.figure_trajectory(97, seq), "figures/traj_97.png")
 ```
+
+## 性能与大区间
+
+图 1 的计算瓶颈是"每个种子走一遍轨道"。`peaks` 按 C → NumPy → 纯 Python 的顺序
+自动选择后端（无需指定），配合 `--samples` 抽样，10^12 量级也能秒级出图：
+
+```bash
+# 1~10^12，取 100 万个对数间隔的种子，双对数坐标
+python -m collatz peaks --lo 1 --hi 1e12 --samples 1000000 --logx --logy
+```
+
+实测（本机 16 核 Windows / Python 3.14，100 万个种子，1~10^12 均匀取样）：
+
+| 后端 | 用时 | 说明 |
+| --- | --- | --- |
+| `c` | ≈ 0.6 s | 首次运行时用 gcc 编译 `_fast.c` 到 `collatz/_build/`，之后直接加载 |
+| `numpy` | ≈ 15 s | 所有种子向量化逐轮推进，没有编译器时的默认退路 |
+| `python` | ≈ 15 s | 纯循环，只作对照 |
+
+三种后端结果逐位一致，`tests/test_fast.py` 会互相校验。编译产物目录已加入 `.gitignore`；
+找不到 gcc 时自动退到 NumPy，不影响使用。
+
+为什么不用逐一遍历：区间到 10^12 时全量是 10^12 条轨道，不可行也没必要。`--samples`
+按对数（配合 `--logx`）或均匀间隔取样，保留整体形状、包络和记录点。抽样不是必填项，
+不抽样就逐个算；但一次最多算 2000 万个种子（每种子约 160 B，实测 1e7 个种子峰值
+1.7 GB，2000 万个约 3 GB），超过会直接报错并要求抽样，免得 `np.arange` 先把内存吃光。
 
 ## 两张图
 
