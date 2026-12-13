@@ -1,12 +1,13 @@
-"""批量峰值的加速后端。
+"""批量指标（峰值 / 停时 / 总停时）的加速后端。
 
-后端优先级：
+峰值按以下优先级选后端：
 
 1. ``c``     —— C 内核，首次使用时用本机 gcc 现场编译成 DLL/SO，经 ctypes 调用；
 2. ``numpy`` —— NumPy 向量化逐轮推进所有种子；
 3. ``python``—— 纯 Python 逐种子循环，只作对照/兜底。
 
-三者结果完全一致，``peaks(..., engine=...)`` 可显式指定。
+三者结果完全一致，``peaks(..., engine=...)`` 可显式指定；``total_stopping_times`` /
+``stopping_times`` 用同一套 NumPy 推进写法，只有向量化实现。
 """
 
 import ctypes
@@ -117,11 +118,17 @@ def _peaks_numpy(seeds: np.ndarray) -> np.ndarray:
     return m
 
 
-def peaks(seeds, *, engine: str = "auto") -> np.ndarray:
-    """批量计算 peak(n) = max_k a_k，返回 uint64 数组。"""
+def _checked(seeds) -> np.ndarray:
+    """转成 uint64 一维数组并检查上界。"""
     arr = np.asarray(seeds, dtype=np.uint64).reshape(-1)
     if arr.size and int(arr.max()) > MAX_SAFE_SEED:
         raise ValueError(f"种子需不超过 {MAX_SAFE_SEED:,}，收到 {int(arr.max()):,}")
+    return arr
+
+
+def peaks(seeds, *, engine: str = "auto") -> np.ndarray:
+    """批量计算 peak(n) = max_k a_k，返回 uint64 数组。"""
+    arr = _checked(seeds)
     if arr.size == 0:
         return arr.copy()
 
@@ -150,3 +157,41 @@ def peaks(seeds, *, engine: str = "auto") -> np.ndarray:
     if np.any(out < arr):
         raise OverflowError("峰值超出 uint64 范围，请减小种子")
     return out
+
+
+def total_stopping_times(seeds) -> np.ndarray:
+    """批量计算总停时（到 1 的步数），返回 uint64 数组。"""
+    arr = _checked(seeds)
+    if arr.size == 0:
+        return arr.copy()
+    n = arr.copy()
+    steps = np.zeros(arr.size, dtype=np.uint64)
+    one = np.uint64(1)
+    three = np.uint64(3)
+    active = n != one
+    while active.any():
+        odd = active & ((n & one) == one)
+        nxt = np.where(odd, three * n + one, n >> one)
+        n = np.where(active, nxt, n)
+        steps += active.astype(np.uint64)
+        active = n != one
+    return steps
+
+
+def stopping_times(seeds) -> np.ndarray:
+    """批量计算停时（首次降到起点以下的步数；n = 1 约定为 0），返回 uint64 数组。"""
+    arr = _checked(seeds)
+    if arr.size == 0:
+        return arr.copy()
+    n = arr.copy()
+    steps = np.zeros(arr.size, dtype=np.uint64)
+    one = np.uint64(1)
+    three = np.uint64(3)
+    active = n != one
+    while active.any():
+        odd = active & ((n & one) == one)
+        nxt = np.where(odd, three * n + one, n >> one)
+        n = np.where(active, nxt, n)
+        steps += active.astype(np.uint64)
+        active = active & (n >= arr)
+    return steps

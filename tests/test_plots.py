@@ -54,6 +54,41 @@ class TestPlots(unittest.TestCase):
         self.assertEqual(fig.axes[0].get_ylim(), (0.0, 100.0))
         self.assertIn("n = 3", fig.axes[0].get_title())
 
+    def test_stopping_hist(self):
+        values = [core.total_stopping_time(n) for n in range(1, 201)]
+        ax = plots.figure_stopping_hist(values).axes[0]
+        # 每个整数一步一柱
+        self.assertEqual(len(ax.patches), max(values) - min(values) + 1)
+        self.assertIn("总停时", ax.get_xlabel())
+        self.assertIn("众数", ax.texts[0].get_text())
+
+    def test_stopping_hist_rejects_empty(self):
+        with self.assertRaises(ValueError):
+            plots.figure_stopping_hist([])
+
+    def test_stripes(self):
+        ns = list(range(1, 301))
+        peaks = [core.peak(n) for n in range(1, 301)]
+        ax = plots.figure_stripes(ns, peaks).axes[0]
+        self.assertIn("条纹", ax.get_title())
+        # hist2d 只画一个 QuadMesh
+        self.assertEqual(len(ax.collections), 1)
+
+    def test_stripes_rejects_bad_input(self):
+        with self.assertRaises(ValueError):
+            plots.figure_stripes([], [])
+        with self.assertRaises(ValueError):
+            plots.figure_stripes([1, 2, 3], [1, 2])  # 长度不一致
+
+    def test_residue_dist(self):
+        series = [(2, [1, 2, 3, 2]), (4, [1, 1, 2, 2, 3, 3, 4, 4])]
+        ax = plots.figure_residue_dist(series, max_stop=10).axes[0]
+        self.assertEqual(len(ax.lines), 2)
+        self.assertEqual(ax.get_xlim(), (0.0, 10.0))
+        self.assertEqual(len(ax.get_legend().get_texts()), 2)
+        with self.assertRaises(ValueError):
+            plots.figure_residue_dist([])
+
     def test_save(self):
         plots.configure()
         seq = core.trajectory(3)

@@ -28,8 +28,9 @@ packages = ["src/collatz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# 4 个 worker 是实测最优：29 个测试、每个 worker 都要导入 matplotlib，
-# -n auto（本机 16 核）反而更慢。调试时用 `uv run pytest -n 0` 串行。
+# 4 个 worker 是实测最优：61 个测试、每个 worker 都要导入 matplotlib，
+# -n 4 约 3 s、串行约 5 s（记录点测试要扫 10^5 个种子），-n auto 反而更慢。
+# 调试时用 `uv run pytest -n 0` 串行。
 addopts = "-n 4"
 
 [tool.ruff]

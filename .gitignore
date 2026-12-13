@@ -13,5 +13,8 @@ figures/*.png
 # C 内核的编译产物
 src/collatz/_build/
 
+# Lean 的构建产物（oleans / IR / 依赖缓存）
+lean/.lake/
+
 # 锁文件不入库：靠版本区间 + 测试兜底
 uv.lock

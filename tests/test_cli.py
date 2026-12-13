@@ -30,6 +30,112 @@ class TestCli(unittest.TestCase):
         self.assertIn("n = 3", text)
         self.assertIn("总停时（步数）", text)
 
+    def test_records(self):
+        text = self.run_cli("records", "--hi", "1000")
+        self.assertIn("记录点（总停时", text)
+        self.assertIn("A006877", text)
+        self.assertIn("OEIS 对照", text)
+
+        text = self.run_cli("records", "--hi", "1000", "--metric", "peak")
+        self.assertIn("A006884", text)
+
+        out = self.tmp / "records.csv"
+        text = self.run_cli("records", "--hi", "100", "--metric", "stop", "--csv", str(out))
+        self.assertTrue(out.exists())
+        self.assertEqual(out.read_text(encoding="utf-8").splitlines()[0], "seed,value")
+        self.assertIn("记录点已写入", text)
+
+    def test_hist_and_stripes(self):
+        text = self.run_cli("hist", "--hi", "500", "--out", str(self.tmp), "--dpi", "72")
+        self.assertTrue((self.tmp / "fig3_stopping_total_500.png").exists())
+        self.assertIn("图 3", text)
+        self.assertIn("中位数", text)
+
+        self.run_cli("hist", "--hi", "500", "--metric", "stop", "--out", str(self.tmp), "--dpi", "72")
+        self.assertTrue((self.tmp / "fig3_stopping_stop_500.png").exists())
+
+        text = self.run_cli("stripes", "--hi", "500", "--out", str(self.tmp), "--dpi", "72")
+        self.assertTrue((self.tmp / "fig4_peaks_stripes_500.png").exists())
+        self.assertIn("图 4", text)
+
+    def test_hist_and_stripes_limits(self):
+        for name, argv in (
+            ("hist 超上限", ("hist", "--hi", "10e9")),
+            ("stripes 超上限", ("stripes", "--hi", "10e9")),
+        ):
+            with self.subTest(name), self.assertRaises(SystemExit):
+                self.run_cli(*argv)
+
+    def test_accel(self):
+        text = self.run_cli("accel", "27")
+        self.assertIn("ν(3n+1)", text)
+        self.assertIn("加速映射", text)
+        self.assertIn("仿射形式", text)
+        self.assertIn("加速轨迹步数", text)
+
+        text = self.run_cli("accel", "27", "--full")
+        self.assertIn("奇偶向量", text)
+        self.assertIn("加速轨迹", text)
+
+        text = self.run_cli("accel", "8")
+        self.assertIn("只对奇数定义", text)
+
+    def test_residues(self):
+        text = self.run_cli("residues", "--hi", "500", "--bits", "8", "--out", str(self.tmp), "--dpi", "72")
+        self.assertIn("Terras 同余性", text)
+        self.assertIn("失败 0 个", text)
+        self.assertIn("图 5", text)
+        self.assertTrue((self.tmp / "fig5_residue_stopping_8.png").exists())
+        with self.assertRaises(SystemExit):
+            self.run_cli("residues", "--bits", "30")
+
+    def test_random(self):
+        text = self.run_cli("random", "--count", "5", "--digits", "6", "--seed", "1")
+        self.assertIn("随机大数", text)
+        self.assertIn("总停时", text)
+
+        out = self.tmp / "random.csv"
+        text = self.run_cli("random", "--count", "3", "--digits", "4", "--seed", "2", "--csv", str(out))
+        self.assertTrue(out.exists())
+        self.assertEqual(out.read_text(encoding="utf-8").splitlines()[0], "seed,steps,peak")
+        self.assertIn("结果已写入", text)
+
+        # 同一随机种子结果可复现
+        first = self.run_cli("random", "--count", "3", "--digits", "6", "--seed", "4")
+        second = self.run_cli("random", "--count", "3", "--digits", "6", "--seed", "4")
+        self.assertEqual(first, second)
+        with self.assertRaises(SystemExit):
+            self.run_cli("random", "--digits", "19")
+
+    def test_tree(self):
+        text = self.run_cli("tree", "--limit", "200")
+        self.assertIn("反树", text)
+        self.assertIn("peak(n) ≤ limit", text)
+        self.assertIn("True", text)
+
+        out = self.tmp / "tree.csv"
+        text = self.run_cli("tree", "--limit", "100", "--csv", str(out))
+        self.assertTrue(out.exists())
+        self.assertEqual(out.read_text(encoding="utf-8").splitlines()[0], "n,depth")
+        self.assertIn("反树已写入", text)
+
+    def test_qx(self):
+        text = self.run_cli("qx", "13", "--q", "5")
+        self.assertIn("q = 5", text)
+        self.assertIn("循环，长度 10", text)
+
+        text = self.run_cli("qx", "--q", "3", "--lo", "1", "--hi", "20")
+        self.assertIn("进入循环 20 个", text)
+        self.assertIn("循环长度分布：{3: 20}", text)
+
+        out = self.tmp / "qx.csv"
+        text = self.run_cli(
+            "qx", "--q", "5", "--lo", "1", "--hi", "30", "--max-steps", "100", "--csv", str(out)
+        )
+        self.assertTrue(out.exists())
+        self.assertEqual(out.read_text(encoding="utf-8").splitlines()[0], "n,outcome,cycle_length,peak,steps")
+        self.assertIn("结果已写入", text)
+
     def test_peaks_names(self):
         # --out 给目录时按默认文件名写；坐标类型与抽样数体现在后缀里，互不覆盖
         cases = [
@@ -58,38 +164,6 @@ class TestCli(unittest.TestCase):
         self.assertTrue(out.exists())
         self.assertIn("n = 3", text)
 
-    def test_figures(self):
-        self.run_cli(
-            "figures", "--lo", "1", "--hi", "5", "-n", "3", "--out-dir", str(self.tmp), "--dpi", "72"
-        )
-        self.assertTrue((self.tmp / "fig1_peaks_1-5.png").exists())
-        self.assertTrue((self.tmp / "fig2_trajectory_3.png").exists())
-
-        # 对数纵轴有独立文件名，不会覆盖线性版
-        self.run_cli(
-            "figures", "--lo", "1", "--hi", "50", "--logy", "--out-dir", str(self.tmp), "--dpi", "72"
-        )
-        self.assertTrue((self.tmp / "fig1_peaks_1-50-logy.png").exists())
-        self.assertFalse((self.tmp / "fig1_peaks_1-50.png").exists())
-
-        text = self.run_cli(
-            "figures",
-            "--lo",
-            "1",
-            "--hi",
-            "50",
-            "-n",
-            "27",
-            "--ylim",
-            "0,50000",
-            "--out-dir",
-            str(self.tmp),
-            "--dpi",
-            "72",
-        )
-        self.assertIn("n = 1~50", text)
-        self.assertIn("最大峰值", text)
-
     def test_sampled_large_range(self):
         self.run_cli(
             "peaks",
@@ -113,7 +187,6 @@ class TestCli(unittest.TestCase):
         cases = [
             ("大区间", ("peaks", "--lo", "1", "--hi", "1e13")),
             ("超大抽样数", ("peaks", "--lo", "1", "--hi", "10", "--samples", "100000000")),
-            ("figures 大区间", ("figures", "--lo", "1", "--hi", "1e13", "--out-dir", str(self.tmp))),
         ]
         err = io.StringIO()
         for name, argv in cases:

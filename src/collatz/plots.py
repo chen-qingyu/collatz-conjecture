@@ -1,7 +1,10 @@
-"""两张图的绘制与保存（Agg 后端，输出 PNG 等）。
+"""五张图的绘制与保存（Agg 后端，输出 PNG 等）。
 
 图 1：种子区间上的序列峰值折线图
 图 2：单个种子的完整轨迹
+图 3：停时分布直方图
+图 4：序列峰值的二维密度热图（"Collatz 条纹"）
+图 5：mod 2^k 奇残类的停时累积分布
 """
 
 import math
@@ -13,8 +16,10 @@ import matplotlib as mpl
 mpl.use("Agg")
 
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib import font_manager
-from matplotlib.ticker import LogLocator, MaxNLocator
+from matplotlib.colors import LogNorm
+from matplotlib.ticker import LogLocator, MaxNLocator, StrMethodFormatter
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -257,6 +262,138 @@ def figure_trajectory(
     ax.plot(k_end, seq[-1], "o", color=_RED, markersize=3, zorder=5)
     _annotate(ax, k_end, seq[-1], f"落回 1（$k = {k_end}$）", offset=(-42, 24), relpos=(1.0, 0.0))
 
+    fig.tight_layout()
+    return fig
+
+
+def figure_stopping_hist(
+    values: Sequence[int],
+    *,
+    label: str = "总停时",
+    dpi: int = DEFAULT_DPI,
+    title: str | None = None,
+) -> Figure:
+    """图 3：停时分布直方图，每个整数一步一柱，并标出众数。
+
+    ``values`` 是种子 1~N 的停时指标；``label`` 只影响轴标签和标题。
+    """
+    arr = np.asarray(values, dtype=np.float64)
+    if arr.size == 0:
+        raise ValueError("values 不能为空")
+    lo, hi = int(arr.min()), int(arr.max())
+
+    fig, ax = plt.subplots(figsize=(10, 5.6), dpi=dpi)
+    bins = np.arange(lo - 0.5, hi + 1.5)
+    counts, _edges, _patches = ax.hist(arr, bins=bins, color=_BLUE, edgecolor="white", linewidth=0.4)
+
+    # 众数：整数步长下第 i 个柱子对应取值 lo + i
+    peak_index = int(np.argmax(counts))
+    mode = lo + peak_index
+    ax.axvline(mode, color=_RED, linestyle="--", linewidth=1.2)
+    ax.annotate(
+        f"众数 {mode:,}（{int(counts[peak_index]):,} 个种子）",
+        xy=(mode, counts[peak_index]),
+        xytext=(8, -14),
+        textcoords="offset points",
+        color=_RED,
+        fontsize=10,
+    )
+    ax.set_xlabel(label)
+    ax.set_ylabel("种子个数")
+    ax.set_title(title or f"Collatz 猜想：n = 1~{arr.size:,} 的{label}分布")
+    ax.set_xlim(lo - 1, hi + 1)
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 5, 10], integer=True))
+    ax.grid(which="major", axis="y", alpha=0.35, linestyle="--")
+    fig.tight_layout()
+    return fig
+
+
+def figure_stripes(
+    ns: Sequence[int],
+    peaks: Sequence[int],
+    *,
+    dpi: int = DEFAULT_DPI,
+    title: str | None = None,
+) -> Figure:
+    """图 4：n 与峰值的二维密度热图（"Collatz 条纹"）。
+
+    横向是种子，纵向是 log10(峰值)，颜色是落在该格里的种子个数；
+    条纹来自不同 n 汇入同一条 3x+1 上升链，峰值集中在若干条带上。
+    """
+    n = np.asarray(ns, dtype=np.float64)
+    p = np.asarray(peaks, dtype=np.float64)
+    if n.size == 0:
+        raise ValueError("ns 不能为空")
+    if n.size != p.size:
+        raise ValueError("ns 与 peaks 长度必须一致")
+
+    logp = np.log10(p)
+    # 下界取 0.5% 分位：n 很小时峰值也小，留全量程会让画面下半截空掉
+    lo = math.floor(float(np.percentile(logp, 0.5)))
+    hi = math.ceil(float(logp.max()))
+    fig, ax = plt.subplots(figsize=(11, 6.4), dpi=dpi)
+    xbins = min(2000, max(16, n.size // 200))
+    h = ax.hist2d(
+        n,
+        logp,
+        bins=(xbins, 480),
+        range=((float(n.min()), float(n.max())), (lo, hi)),
+        norm=LogNorm(vmin=1),
+        cmap="inferno",
+    )
+    fig.colorbar(h[3], ax=ax, pad=0.015).set_label("种子个数（对数色标）")
+
+    ax.set_xlabel("起始种子 $n$")
+    ax.set_ylabel("序列峰值（$\\log_{10}$ 刻度）")
+    step = max(1, math.ceil((hi - lo) / 6))
+    ticks = list(range(lo, hi + 1, step))
+    ax.set_yticks(ticks)
+    ax.set_yticklabels([f"$10^{{{k}}}$" for k in ticks])
+    ax.set_title(title or f"Collatz 条纹：n = 1~{int(n.max()):,} 的序列峰值分布")
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=8))
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    fig.tight_layout()
+    return fig
+
+
+def figure_residue_dist(
+    series: Sequence[tuple[int, Sequence[int]]],
+    *,
+    max_stop: int | None = None,
+    dpi: int = DEFAULT_DPI,
+    title: str | None = None,
+) -> Figure:
+    """图 5：mod 2^k 奇残类的停时累积分布随 k 的收敛。
+
+    ``series`` 的每一项是 (k, 该模数下所有奇残类的停时)；纵轴是"停时不大于 x
+    的残类占比"，不同 k 的曲线越靠越近就说明分布收敛。``max_stop`` 限制横轴上限。
+    """
+    if not series:
+        raise ValueError("series 不能为空")
+    fig, ax = plt.subplots(figsize=(10, 5.6), dpi=dpi)
+    colors = mpl.colormaps["viridis"](np.linspace(0.15, 0.85, len(series)))
+    for (k, values), color in zip(series, colors, strict=True):
+        arr = np.asarray(values, dtype=np.int64)
+        if arr.size == 0:
+            raise ValueError(f"k = {k} 的停时序列为空")
+        lo, hi = int(arr.min()), int(arr.max())
+        counts = np.bincount(arr - lo, minlength=hi - lo + 1)
+        ax.plot(
+            np.arange(lo, hi + 1),
+            np.cumsum(counts) / arr.size,
+            color=color,
+            linewidth=1.6,
+            drawstyle="steps-post",
+            label=f"k = {k}（{arr.size:,} 个残类）",
+        )
+    ax.set_xlabel("停时（首次降到起点以下）")
+    ax.set_ylabel("停时不大于 x 的残类占比")
+    ax.set_title(title or "mod 2^k 奇残类上的停时累积分布")
+    ax.set_ylim(0, 1.05)
+    if max_stop is not None:
+        ax.set_xlim(0, max_stop)
+    ax.legend()
+    ax.grid(which="major", alpha=0.35, linestyle="--")
     fig.tight_layout()
     return fig
 
