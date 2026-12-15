@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "collatz-conjecture"
 version = "0.1.0"
 description = "Collatz 3x+1 探索：序列峰值与 n = 27 完整轨迹"
-readme = "README.md"
+readme = "readme.md"
 requires-python = ">=3.14"
 dependencies = [
     "matplotlib>=3.11,<4",

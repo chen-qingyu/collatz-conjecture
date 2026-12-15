@@ -40,7 +40,7 @@ collatz-conjecture/
 ├── lean/                # 数学层（Lean 4）：骨架已编译通过，无 sorry
 ├── papers/              # 收集的论文与配套代码，按来源分目录（如 zenodo-25077247/）
 ├── pyproject.toml
-└── README.md
+└── readme.md
 ```
 
 ## 记号
