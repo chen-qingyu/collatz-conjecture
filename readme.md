@@ -49,6 +49,7 @@ collatz-conjecture/
 │   └── test_cli.py      # 命令行参数解析与各子命令端到端
 ├── figures/             # 默认输出目录（只有 fig1 / fig2 入库，其余图用命令本地生成）
 ├── lean/                # 数学层（Lean 4）：骨架已编译通过，无 sorry
+├── notes/               # 研究笔记：逻辑地位与不可判定性分析
 ├── papers/              # 收集的论文与配套代码，按来源分目录（如 zenodo-25077247/）
 ├── pyproject.toml
 └── readme.md
@@ -311,6 +312,9 @@ q = 3 恰好是"平均收缩"里最小的非平凡整数，这大概是它可能
 
 ## 研究资料
 
+- `notes/undecidability.md`：3x+1 与停机问题 / 不可判定性的逻辑分析：固定映射的算法
+  不可判定性与猜想为真不相容；广义 Collatz 的 Π⁰₂-完全性；计算等价性 / 不可约性能否
+  用作证明的讨论；以及「ZFC 可能证不出 C、需要新公理」这一元猜想的记录与检验路线。
 - `papers/zenodo-25077247/`：预印本《FR (Function-of-R) Decoupling-by-Bisection Framework》
   （Zenodo，DOI [10.5281/zenodo.25077247](https://doi.org/10.5281/zenodo.25077247)）的中英文 PDF、
   配套 `collatz.c` 与 `FR_Collatz.lean`。这是框架性预印本，本身不证明 Collatz 猜想，
