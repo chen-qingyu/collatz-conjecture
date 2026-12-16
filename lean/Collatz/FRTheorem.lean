@@ -8,9 +8,13 @@
   依赖 `Collatz/Frac.lean` 中已证的传递性（论文里这些是 axiom）；
   论文的 `pigeonhole` 也已在 `Collatz/Pigeonhole.lean` 中证成定理。
 -/
-import Std
-import Collatz.FR
-import Collatz.Frac
+module
+
+public import Std
+public import Collatz.FR
+public import Collatz.Frac
+
+@[expose] public section
 
 namespace Collatz
 namespace FR

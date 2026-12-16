@@ -2,9 +2,13 @@
   第一阶段（骨架）：循环的定义、平凡循环；
   非平凡循环的排除路线见第二阶段（对照 `papers/zenodo-25077247/FR_Collatz.lean`）。
 -/
-import Std
-import Collatz.Basic
-import Collatz.Orbit
+module
+
+public import Std
+public import Collatz.Basic
+public import Collatz.Orbit
+
+@[expose] public section
 
 namespace Collatz
 

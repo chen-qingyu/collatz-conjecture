@@ -8,9 +8,13 @@
     Syr_min(N) = min_n Syr^n(N)          —— `syrMin`
     「almost all」：对数密度意义下，见 `almostAll` / `almostAllOdd`。
 -/
-import Mathlib
-import Collatz.Orbit
-import Collatz.Parity
+module
+
+public import Mathlib
+public import Collatz.Orbit
+public import Collatz.Parity
+
+@[expose] public section
 
 open scoped BigOperators Topology
 

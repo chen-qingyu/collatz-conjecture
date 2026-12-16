@@ -8,9 +8,13 @@
       a_i · 2^k = 3^a · n + b，
     其中 a 是奇数步数、k 是已经除掉的 2 的个数、b 只依赖奇偶向量。
 -/
-import Std
-import Collatz.Util
-import Collatz.Orbit
+module
+
+public import Std
+public import Collatz.Util
+public import Collatz.Orbit
+
+@[expose] public section
 
 namespace Collatz
 

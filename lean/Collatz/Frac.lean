@@ -10,7 +10,11 @@
   记 `q1/r1 ⋚ q2/r2` 指交叉相乘后的 `q1·r2 ⋚ q2·r1`；分母为正时与通常的
   有理数比较一致。
 -/
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 namespace Collatz
 

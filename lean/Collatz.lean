@@ -3,15 +3,17 @@
 
   模块划分见各子文件顶部的说明，整体路线图见 `lean/README.md`。
 -/
-import Collatz.Basic
-import Collatz.Orbit
-import Collatz.Util
-import Collatz.Stopping
-import Collatz.Parity
-import Collatz.Cycle
-import Collatz.Divergence
-import Collatz.Frac
-import Collatz.FR
-import Collatz.FRTheorem
-import Collatz.Pigeonhole
-import Collatz.AlmostBounded.Statement
+module
+
+public import Collatz.Basic
+public import Collatz.Orbit
+public import Collatz.Util
+public import Collatz.Stopping
+public import Collatz.Parity
+public import Collatz.Cycle
+public import Collatz.Divergence
+public import Collatz.Frac
+public import Collatz.FR
+public import Collatz.FRTheorem
+public import Collatz.Pigeonhole
+public import Collatz.AlmostBounded.Statement

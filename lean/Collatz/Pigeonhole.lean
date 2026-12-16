@@ -1,7 +1,7 @@
 /-
   有限鸽笼，以及论文 `FR_Collatz.lean` 里 `pigeonhole` axiom 的证明。
 
-  本版 Lean 核心库没有 `Finset` / `Fintype`，所以用 `List.Nodup` 自己证计数形式：
+  核心模块只依赖 Std，所以用 `List.Nodup` 自己证计数形式：
   取值都小于 n 的无重复列表长度不超过 n。由此得到：
   * 有界序列必有重复（`exists_repeat_of_bounded`）；
   * 有界轨道必进入正长度循环（`bounded_imp_cycle`）；
@@ -10,10 +10,14 @@
 
   于是论文 8 条 axiom 全部成为定理，见 `lean/README.md` 的甄别表。
 -/
-import Std
-import Collatz.Orbit
-import Collatz.Divergence
-import Collatz.FR
+module
+
+public import Std
+public import Collatz.Orbit
+public import Collatz.Divergence
+public import Collatz.FR
+
+@[expose] public section
 
 namespace Collatz
 

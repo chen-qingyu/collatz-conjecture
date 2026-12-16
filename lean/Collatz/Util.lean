@@ -1,10 +1,14 @@
 /-
   通用工具：带燃料的有界搜索「首次命中」。
 
-  本版 Lean 核心库没有 `Nat.find`，但停时 / 2 进赋值都需要"最小的满足 p 的数"，
-  这里用一个自带燃料的搜索结果，燃料由存在性证明中取出的见证给出。
+  停时 / 2 进赋值都需要「最小的满足 p 的数」；这里用一个自带燃料的搜索结果，
+  燃料由存在性证明中取出的见证给出。核心模块保持只依赖 Std。
 -/
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 namespace Collatz
 

@@ -6,7 +6,11 @@
     T n = 3 * n + 1  （n 为奇数）
     a_k = T 迭代 k 次作用于 n（见 `Collatz.Orbit`）
 -/
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 namespace Collatz
 

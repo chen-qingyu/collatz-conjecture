@@ -3,8 +3,12 @@
 
   发散情形的势函数与极限论证属于长期方向，见 `lean/README.md`。
 -/
-import Std
-import Collatz.Orbit
+module
+
+public import Std
+public import Collatz.Orbit
+
+@[expose] public section
 
 namespace Collatz
 

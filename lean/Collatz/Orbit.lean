@@ -1,11 +1,14 @@
 /-
   第一阶段：迭代 `a_k = T^[k] n` 与轨道。
 
-  注：本版 Lean（4.36）已移除 `Function.iterate` 与 `f^[n]` 记号，
-  故这里直接以结构递归定义轨道；`Nat.repeat` 提供了等价的通用迭代器。
+  轨道用结构递归直接定义，保持核心模块只依赖 Std。
 -/
-import Std
-import Collatz.Basic
+module
+
+public import Std
+public import Collatz.Basic
+
+@[expose] public section
 
 namespace Collatz
 

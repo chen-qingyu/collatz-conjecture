@@ -21,7 +21,7 @@ Collatz猜想根本不是一个常规的数学猜想，其背后连着的极有�
 | uv | 0.11.14，`uv run` 是唯一入口；锁文件不入库 |
 | matplotlib | 3.11.2（Agg 后端） |
 | 中文字体 | Microsoft YaHei（`WenQuanYi Micro Hei` 等作为多平台兜底候选） |
-| Lean | 4.36.0 + Mathlib v4.36.0（elan / lake 管理；在 `lean/` 下 `lake build`），见 `lean/README.md` |
+| Lean | 4.37.0 + Mathlib v4.37.0（elan / lake 管理；在 `lean/` 下 `lake build`），见 `lean/README.md` |
 
 ## 目录
 

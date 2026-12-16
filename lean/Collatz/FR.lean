@@ -12,9 +12,13 @@
   论文 8 条 `axiom` 的甄别见 `Collatz/Frac.lean`、`Collatz/Pigeonhole.lean`
   与 `lean/README.md`：8 条全部可证。
 -/
-import Std
-import Collatz.Basic
-import Collatz.Orbit
+module
+
+public import Std
+public import Collatz.Basic
+public import Collatz.Orbit
+
+@[expose] public section
 
 namespace Collatz
 namespace FR

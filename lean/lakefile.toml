@@ -8,4 +8,4 @@ name = "Collatz"
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "v4.37.0"

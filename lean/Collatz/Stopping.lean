@@ -5,9 +5,13 @@
   中取出的见证给出，因此这些定义都在 `CollatzConjecture` 的前提（或某个具体的
   命中事实）之下。
 -/
-import Std
-import Collatz.Util
-import Collatz.Orbit
+module
+
+public import Std
+public import Collatz.Util
+public import Collatz.Orbit
+
+@[expose] public section
 
 namespace Collatz
 
