@@ -21,7 +21,7 @@ Collatz猜想根本不是一个常规的数学猜想，其背后连着的极有�
 | uv | 0.11.14，`uv run` 是唯一入口；锁文件不入库 |
 | matplotlib | 3.11.2（Agg 后端） |
 | 中文字体 | Microsoft YaHei（`WenQuanYi Micro Hei` 等作为多平台兜底候选） |
-| Lean | 4.36.0（elan 管理；在 `lean/` 下 `lake build`），见 `lean/README.md` |
+| Lean | 4.36.0 + Mathlib v4.36.0（elan / lake 管理；在 `lean/` 下 `lake build`），见 `lean/README.md` |
 
 ## 目录
 
@@ -48,7 +48,7 @@ collatz-conjecture/
 │   ├── test_plots.py    # 绘图参数、自动刻度与保存
 │   └── test_cli.py      # 命令行参数解析与各子命令端到端
 ├── figures/             # 默认输出目录（只有 fig1 / fig2 入库，其余图用命令本地生成）
-├── lean/                # 数学层（Lean 4）：骨架已编译通过，无 sorry
+├── lean/                # 数学层（Lean 4 + Mathlib）：骨架已编译通过，无 sorry
 ├── notes/               # 研究笔记：逻辑地位与不可判定性分析
 ├── papers/              # 收集的论文与配套代码，按来源分目录（如 zenodo-25077247/）
 ├── pyproject.toml
@@ -330,8 +330,9 @@ q = 3 恰好是"平均收缩"里最小的非平凡整数，这大概是它可能
 
 - **反树分层可视化**：把 `collatz tree` 的节点按深度画出来（每层节点数、前几层的分支骨架），
   看 `2m` 与 `(m-1)/3` 两条分支的生长；可与 OEIS A127824 的轨迹行对照。
-- **Tao「几乎有界」的形式化**（Lean）：Tao 2019 的几乎有界性是目前最强的部分结果之一，
-  先形式化其陈述与可证片段（对应 `lean/README.md` 方向 ①）。
+- **Tao「几乎有界」的形式化**（Lean）：Tao 2019 的几乎有界性是目前最强的部分结果之一。
+  阶段 0 已完成：引入 Mathlib，精确陈述 Theorem 1.1/1.2
+  （`lean/Collatz/AlmostBounded/Statement.lean`）；下一步拆分论文引理。
 - **Q = 0 状态的结构分析**（Lean）：FR 表示里 `Q = 0` 等价于轨道退化为普通 T，
   这正是论文留给 concavity 猜想的缺口，看能否独立排除一部分（方向 ②）。
 - **停时的渐近密度**：固定 k，统计 `a(n) = k` 的密度随 k 的衰减，和 Terras 的密度结论对照，

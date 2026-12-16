@@ -1,6 +1,7 @@
 # Lean 层
 
-Lean 4 已装好，骨架编译通过（`lake build`，无 `sorry`、无 warning）。从这里开始往上堆证明。
+Lean 4 已装好，骨架编译通过（无 `sorry`）。已引入 Mathlib v4.36.0（`lakefile.toml` 声明，
+`lake-manifest.json` 锁定），为 Tao 论文的形式化做准备。
 
 ## 环境
 
@@ -8,9 +9,12 @@ Lean 4 已装好，骨架编译通过（`lake build`，无 `sorry`、无 warning
 # elan 管理工具链；本机已装到 v4.36.0（lean-toolchain 已锁定该版本）
 elan toolchain install leanprover/lean4:stable
 lake --version
+lake update          # 按 lakefile.toml 解析依赖（首次会拉取 Mathlib）
+lake exe cache get   # 下载 Mathlib 预编译缓存（9117 个文件）
 ```
 
-第一次构建后 `lean/.lake/` 已加入 `.gitignore`，编译产物不入库。
+第一次构建后 `lean/.lake/` 已加入 `.gitignore`，编译产物不入库；`lake-manifest.json` 入库，
+用于锁定 Mathlib 的 commit。
 
 ## 构建与检查
 
@@ -19,6 +23,9 @@ cd lean
 lake build                       # 构建全部模块
 lake env lean Collatz/Basic.lean # 单文件类型检查（快，改一个文件时用）
 ```
+
+导入 Mathlib 的模块会输出一条 module system 建议 warning（本地模块尚未迁移到 `module` 语法），
+不影响编译。
 
 ## 当前模块
 
@@ -35,6 +42,7 @@ lake env lean Collatz/Basic.lean # 单文件类型检查（快，改一个文件
 | `Collatz/FR.lean` | FR 框架：`decomp` / `init` / `step`、与 `T` 的相容性 `equivalence`、迭代 `iter` 及其可加性与相容性、状态重复 ⇒ 循环、循环提升回 `T` | ✅ 已证 |
 | `Collatz/FRTheorem.lean` | 分数单调性（三种分支）、单步不增、严格下降、循环全等、`no_non_trivial_cycle`（论文主定理） | ✅ 已证 |
 | `Collatz/Pigeonhole.lean` | 列表版有限鸽笼、有界序列必重复、有界轨道必成环、论文 `pigeonhole` axiom 的证明 | ✅ 已证 |
+| `Collatz/AlmostBounded/Statement.lean` | Tao 2019/2022 两条主定理的陈述：`syr`、`syrMin`、`colMin`、`almostAll(Odd)`；`CollatzAlmostBounded` / `SyracuseAlmostBounded` | ✅ 已陈述（`Prop` 定义，无证明） |
 
 `Collatz.lean` 是总入口，import 全部模块。
 
@@ -82,12 +90,14 @@ FR 框架（`Collatz/FR.lean`）与论文主定理（`Collatz/FRTheorem.lean`）
    压缩性质 `accelerate_orbit` 也已证。**待做**：`n ≡ 3 (mod 4)` 等残类下的显式化简、
    加速映射的更多性质（如奇数输入下 `accelerate` 的奇偶性、`accelerate` 的迭代）。
 3. **复现与检验文献** ✅：8 条 `axiom` 全部证成定理，FR 框架与主定理
-   `no_non_trivial_cycle` 均已在 Lean 4.36 下复现。**待做**：Tao 的"几乎有界"
-   等超出当前能力的结果——先形式化其陈述与可证片段。
+   `no_non_trivial_cycle` 均已在 Lean 4.36 下复现。Tao 的「几乎有界」阶段 0 已完成：
+   Mathlib v4.36.0 + 两条主定理的精确陈述（`Collatz/AlmostBounded/Statement.lean`）；
+   **下一步**：拆分论文引理，先做确定性归约与概率/分析基础。
 4. **主攻方向**：非平凡循环的排除、发散的排除、停时的密度与分布估计、Lyapunov 型势函数。
 5. **长期**：把可证的部分一步步推进，逼近猜想；"验证到 N"只作为 sanity check。
 
 ## 暂记的方向
 
-- ① 形式化 Tao "几乎有界"（almost bounded）的陈述与可证片段。
+- ① 形式化 Tao "几乎有界"（almost bounded）：阶段 0（陈述）已完成；
+  下一步是论文引理与概率/分析基础。
 - ② 分析 `Q = 0` 状态的结构，看能否独立排除（论文把它留给了 concavity 猜想）。
