@@ -25,22 +25,22 @@ lake env lean Collatz/Basic.lean # 单文件类型检查（快，改一个文件
 ```
 
 全部模块使用 `module` / `public import` 语法；构建应当零 error、零 warning。
+核心模块直接复用 Mathlib 的 `Function.iterate`、`Nat.find`、`padicValNat` 与鸽笼定理。
 
 ## 当前模块
 
 | 文件 | 内容 | 状态 |
 | --- | --- | --- |
 | `Collatz/Basic.lean` | `T` 的定义、奇偶分支形式；`T n ≤ 3n+1`、`T_pos`、`T n ≠ n (n>1)`、不动点只有 0 | ✅ 已证 |
-| `Collatz/Orbit.lean` | 轨道 `orbit n k`、`orbit_add`（时间可加）、`orbit_pos`、`orbit_div_pow_two`；`CollatzConjecture` 的陈述 | ✅ 已证 |
-| `Collatz/Util.lean` | 带燃料的有界搜索 `search`（正确性 + 最小性） | ✅ 已证 |
-| `Collatz/Stopping.lean` | `HasTotalStopping` / `totalStopping`、`Drops` / `stoppingTime`（基于 `search`） | ✅ 已证 |
-| `Collatz/Parity.lean` | 奇偶向量、`twoAdicVal`（`2^v ∣ n` 且 `2^(v+1) ∤ n`）、`accelerate` 及压缩性质 `accelerate_orbit`、仿射形式 `affState_spec` / `AffineForm` | ✅ 已证 |
+| `Collatz/Orbit.lean` | 轨道 `orbit n k`（Mathlib `Function.iterate`）、`orbit_add`（时间可加）、`orbit_pos`、`orbit_div_pow_two`；`CollatzConjecture` 的陈述 | ✅ 已证 |
+| `Collatz/Stopping.lean` | `HasTotalStopping` / `totalStopping`、`Drops` / `stoppingTime`（Mathlib `Nat.find`） | ✅ 已证 |
+| `Collatz/Parity.lean` | 奇偶向量、`twoAdicVal`（Mathlib `padicValNat`；`2^v ∣ n` 且 `2^(v+1) ∤ n`）、`accelerate` 及压缩性质 `accelerate_orbit`、仿射形式 `affState_spec` / `AffineForm` | ✅ 已证 |
 | `Collatz/Cycle.lean` | `IsCycle`、`HasNontrivialCycle`；1 的 3-循环、0 的不动点、一步循环必为 0 | ✅ 已证 |
 | `Collatz/Divergence.lean` | `Diverges`、`Bounded`、`AvoidsOne`；发散 ⇔ 无界 | ✅ 已证 |
 | `Collatz/Frac.lean` | 交叉相乘的分数比较：严格序 / 相等的不相容性、自反、传递（论文 6 条 `frac_*` axiom） | ✅ 已证 |
 | `Collatz/FR.lean` | FR 框架：`decomp` / `init` / `step`、与 `T` 的相容性 `equivalence`、迭代 `iter` 及其可加性与相容性、状态重复 ⇒ 循环、循环提升回 `T` | ✅ 已证 |
 | `Collatz/FRTheorem.lean` | 分数单调性（三种分支）、单步不增、严格下降、循环全等、`no_non_trivial_cycle`（论文主定理） | ✅ 已证 |
-| `Collatz/Pigeonhole.lean` | 列表版有限鸽笼、有界序列必重复、有界轨道必成环、论文 `pigeonhole` axiom 的证明 | ✅ 已证 |
+| `Collatz/Pigeonhole.lean` | Mathlib 鸽笼、有界序列必重复、有界轨道必成环、论文 `pigeonhole` axiom 的证明 | ✅ 已证 |
 | `Collatz/AlmostBounded/Statement.lean` | Tao 2019/2022 两条主定理的陈述：`syr`、`syrMin`、`colMin`、`almostAll(Odd)`；`CollatzAlmostBounded` / `SyracuseAlmostBounded` | ✅ 已陈述（`Prop` 定义，无证明） |
 
 `Collatz.lean` 是总入口，import 全部模块。

@@ -1,11 +1,12 @@
 /-
   第一阶段：迭代 `a_k = T^[k] n` 与轨道。
 
-  轨道用结构递归直接定义，保持核心模块只依赖 Std。
+  迭代直接使用 Mathlib 的 `Function.iterate`（`T^[k]`）。
 -/
 module
 
 public import Std
+public import Mathlib.Logic.Function.Iterate
 public import Collatz.Basic
 
 @[expose] public section
@@ -13,22 +14,22 @@ public import Collatz.Basic
 namespace Collatz
 
 /-- 轨道：`orbit n k = a_k`，即 T 迭代 k 次作用于 n。 -/
-def orbit (n : Nat) : Nat → Nat
-  | 0 => n
-  | k + 1 => T (orbit n k)
+def orbit (n k : Nat) : Nat := T^[k] n
 
-@[simp] theorem orbit_zero (n : Nat) : orbit n 0 = n := rfl
+@[simp] theorem orbit_zero (n : Nat) : orbit n 0 = n := by
+  simp [orbit]
 
-@[simp] theorem orbit_succ (n k : Nat) : orbit n (k + 1) = T (orbit n k) := rfl
+@[simp] theorem orbit_succ (n k : Nat) : orbit n (k + 1) = T (orbit n k) := by
+  unfold orbit
+  exact Function.iterate_succ_apply' T k n
 
-theorem orbit_one (n : Nat) : orbit n 1 = T n := rfl
+theorem orbit_one (n : Nat) : orbit n 1 = T n := by
+  simp [orbit]
 
 /-- 轨道的时间可加性：`a_{i+j} = T^[j] a_i`。 -/
 theorem orbit_add (n a b : Nat) : orbit n (a + b) = orbit (orbit n a) b := by
-  induction b with
-  | zero => rfl
-  | succ b ih =>
-    rw [Nat.add_succ, orbit_succ, orbit_succ, ih]
+  unfold orbit
+  rw [Nat.add_comm a b, Function.iterate_add_apply]
 
 /-- 正整数出发的轨道始终为正。 -/
 theorem orbit_pos {n : Nat} (hn : 0 < n) (k : Nat) : 0 < orbit n k := by

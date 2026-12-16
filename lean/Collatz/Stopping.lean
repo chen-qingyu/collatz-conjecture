@@ -1,14 +1,12 @@
 /-
   第一阶段：停时与总停时。
 
-  首次命中用 `Collatz.search`（见 `Collatz/Util.lean`）实现，燃料由存在性证明
-  中取出的见证给出，因此这些定义都在 `CollatzConjecture` 的前提（或某个具体的
-  命中事实）之下。
+  首次命中直接用 Mathlib 的 `Nat.find`。
 -/
 module
 
 public import Std
-public import Collatz.Util
+public import Mathlib.Data.Nat.Find
 public import Collatz.Orbit
 
 @[expose] public section
@@ -22,20 +20,16 @@ def HasTotalStopping (n : Nat) : Prop := ∃ k : Nat, orbit n k = 1
 
 /-- 总停时：首次命中 1 的步数。 -/
 noncomputable def totalStopping (n : Nat) (h : HasTotalStopping n) : Nat :=
-  search (fun k => orbit n k = 1) (h.choose + 1) 0
+  Nat.find h
 
 theorem totalStopping_spec {n : Nat} (h : HasTotalStopping n) :
     orbit n (totalStopping n h) = 1 :=
-  (search_spec_zero (p := fun k => orbit n k = 1) (h.choose + 1)
-    ⟨h.choose, by omega, h.choose_spec⟩).1
+  Nat.find_spec h
 
 /-- 总停时是最小性：任何命中 1 的步数都不比它小。 -/
 theorem totalStopping_le {n : Nat} (h : HasTotalStopping n) {k : Nat}
-    (hk : orbit n k = 1) : totalStopping n h ≤ k := by
-  by_cases hlt : k < totalStopping n h
-  · exact absurd hk (search_min_zero (p := fun k => orbit n k = 1) (h.choose + 1)
-      ⟨h.choose, by omega, h.choose_spec⟩ hlt)
-  · exact Nat.le_of_not_lt hlt
+    (hk : orbit n k = 1) : totalStopping n h ≤ k :=
+  Nat.find_min' h hk
 
 /-- 总停时为 0 当且仅当起点就是 1。 -/
 theorem totalStopping_eq_zero_iff {n : Nat} (h : HasTotalStopping n) :
@@ -57,19 +51,15 @@ def Drops (n : Nat) : Prop := ∃ k : Nat, orbit n k < n
 
 /-- 停时：首次严格低于 n 的步数。 -/
 noncomputable def stoppingTime (n : Nat) (h : Drops n) : Nat :=
-  search (fun k => orbit n k < n) (h.choose + 1) 0
+  Nat.find h
 
 theorem stoppingTime_spec {n : Nat} (h : Drops n) :
     orbit n (stoppingTime n h) < n :=
-  (search_spec_zero (p := fun k => orbit n k < n) (h.choose + 1)
-    ⟨h.choose, by omega, h.choose_spec⟩).1
+  Nat.find_spec h
 
 /-- 停时的最小性。 -/
 theorem stoppingTime_le {n : Nat} (h : Drops n) {k : Nat} (hk : orbit n k < n) :
-    stoppingTime n h ≤ k := by
-  by_cases hlt : k < stoppingTime n h
-  · exact absurd hk (search_min_zero (p := fun k => orbit n k < n) (h.choose + 1)
-      ⟨h.choose, by omega, h.choose_spec⟩ hlt)
-  · exact Nat.le_of_not_lt hlt
+    stoppingTime n h ≤ k :=
+  Nat.find_min' h hk
 
 end Collatz

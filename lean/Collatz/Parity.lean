@@ -11,7 +11,7 @@
 module
 
 public import Std
-public import Collatz.Util
+public import Mathlib.Data.Nat.PadicValNat
 public import Collatz.Orbit
 
 @[expose] public section
@@ -47,56 +47,26 @@ def oddCount (n k : Nat) : Nat := List.count true (parityVector n k)
 
 /-! ## 2 进赋值与加速映射 -/
 
-/-- `2^(n+1) ∤ n`：这是下面搜索的燃料见证（n < 2^n < 2^(n+1)）。 -/
-theorem two_pow_succ_not_dvd {n : Nat} (hn : 0 < n) : ¬ (2 ^ (n + 1) ∣ n) := by
-  intro h
-  have hle : 2 ^ (n + 1) ≤ n := Nat.le_of_dvd hn h
-  have hlt : n < 2 ^ n := Nat.lt_two_pow_self
-  have hle2 : 2 ^ n ≤ 2 ^ (n + 1) := by
-    rw [Nat.pow_succ]
-    have := Nat.two_pow_pos n
-    omega
-  omega
-
 /-- 2 进赋值 v₂(n)：满足 `2^v ∣ n` 的最大 v（约定 v₂(0) = 0）。
-
-实现：找最小的 k 使 `2^(k+1) ∤ n`，该 k 即为 v₂(n)。
-燃料 `n + 2` 足够：k = n 时 `2^(n+1) ∤ n`。 -/
-def twoAdicVal (n : Nat) : Nat :=
-  if n = 0 then 0
-  else search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0
+直接使用 Mathlib 的 `padicValNat`。 -/
+abbrev twoAdicVal (n : Nat) : Nat := padicValNat 2 n
 
 @[simp] theorem twoAdicVal_zero : twoAdicVal 0 = 0 := by
-  rw [twoAdicVal, ite_eq_left rfl]
+  change padicValNat 2 0 = 0
+  rw [Nat.padicValNat_def, multiplicity_zero_right]
 
 /-- v₂ 的下界：`2^v ∣ n`。 -/
-theorem twoAdicVal_dvd {n : Nat} (hn : n ≠ 0) : 2 ^ twoAdicVal n ∣ n := by
-  have hpos : 0 < n := Nat.pos_of_ne_zero hn
-  rw [twoAdicVal, ite_eq_right hn]
-  by_cases h0 : search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 = 0
-  · rw [h0, Nat.pow_zero]
-    exact Nat.one_dvd n
-  · have hpos' : 0 < search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 :=
-      Nat.pos_of_ne_zero h0
-    have hw : ∃ k, k < n + 2 ∧ ¬ (2 ^ (k + 1) ∣ n) :=
-      ⟨n, by omega, two_pow_succ_not_dvd hpos⟩
-    have hmin := search_min_zero (p := fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) hw
-      (j := search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 - 1) (by omega)
-    have hnot : ¬ ¬ (2 ^ ((search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 - 1) + 1) ∣ n) :=
-      hmin
-    have he : (search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 - 1) + 1
-        = search (fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) 0 := by omega
-    rw [he] at hnot
-    exact Classical.byContradiction hnot
+theorem twoAdicVal_dvd (n : Nat) : 2 ^ twoAdicVal n ∣ n := by
+  change 2 ^ padicValNat 2 n ∣ n
+  rw [Nat.padicValNat_def]
+  exact pow_multiplicity_dvd 2 n
 
 /-- v₂ 的上界：`2^(v+1) ∤ n`。 -/
 theorem twoAdicVal_not_dvd_succ {n : Nat} (hn : n ≠ 0) :
     ¬ (2 ^ (twoAdicVal n + 1) ∣ n) := by
-  have hpos : 0 < n := Nat.pos_of_ne_zero hn
-  rw [twoAdicVal, ite_eq_right hn]
-  have hw : ∃ k, k < n + 2 ∧ ¬ (2 ^ (k + 1) ∣ n) :=
-    ⟨n, by omega, two_pow_succ_not_dvd hpos⟩
-  exact (search_spec_zero (p := fun k => ¬ (2 ^ (k + 1) ∣ n)) (n + 2) hw).1
+  change ¬ (2 ^ (padicValNat 2 n + 1) ∣ n)
+  rw [Nat.padicValNat_def, Nat.pow_dvd_iff_le_multiplicity (by decide) hn]
+  exact Nat.not_succ_le_self _
 
 /-- 加速映射：奇数 n 走一步 `3n+1`，再一次性除掉所有因子 2。 -/
 def accelerate (n : Nat) : Nat := (3 * n + 1) / 2 ^ twoAdicVal (3 * n + 1)
@@ -104,15 +74,14 @@ def accelerate (n : Nat) : Nat := (3 * n + 1) / 2 ^ twoAdicVal (3 * n + 1)
 /-- v₂ 的完整刻画：`2^v ∣ n` 且 `2^(v+1) ∤ n`。 -/
 theorem twoAdicVal_spec {n : Nat} (hn : n ≠ 0) :
     (2 ^ twoAdicVal n ∣ n) ∧ ¬ (2 ^ (twoAdicVal n + 1) ∣ n) :=
-  ⟨twoAdicVal_dvd hn, twoAdicVal_not_dvd_succ hn⟩
+  ⟨twoAdicVal_dvd n, twoAdicVal_not_dvd_succ hn⟩
 
 /-- 加速映射确实压缩了轨道：奇数 n 走一步 `3n+1` 后，连续除尽因子 2
 恰好到达 `accelerate n`。 -/
 theorem accelerate_orbit {n : Nat} (hn : n % 2 = 1) :
     orbit n (1 + twoAdicVal (3 * n + 1)) = accelerate n := by
-  have hm : 3 * n + 1 ≠ 0 := by omega
   rw [orbit_add, orbit_one, T_odd (by omega)]
-  exact orbit_div_pow_two (3 * n + 1) (twoAdicVal (3 * n + 1)) (twoAdicVal_dvd hm)
+  exact orbit_div_pow_two (3 * n + 1) (twoAdicVal (3 * n + 1)) (twoAdicVal_dvd (3 * n + 1))
 
 /-! ## 仿射形式（第二阶段） -/
 
@@ -211,11 +180,22 @@ theorem affineForm_parityVector (n i : Nat) :
 
 /-! ## 编译期检查（小例子，只作回归用） -/
 
-example : twoAdicVal 12 = 2 := by decide
+example : twoAdicVal 12 = 2 := by
+  change padicValNat 2 12 = 2
+  rw [Nat.padicValNat_def]
+  exact multiplicity_eq_of_dvd_of_not_dvd (by decide) (by decide)
 
-example : twoAdicVal 8 = 3 := by decide
+example : twoAdicVal 8 = 3 := by
+  change padicValNat 2 8 = 3
+  rw [Nat.padicValNat_def]
+  exact multiplicity_eq_of_dvd_of_not_dvd (by decide) (by decide)
 
-example : accelerate 3 = 5 := by decide
+example : accelerate 3 = 5 := by
+  have h : twoAdicVal (3 * 3 + 1) = 1 := by
+    change padicValNat 2 10 = 1
+    rw [Nat.padicValNat_def]
+    exact multiplicity_eq_of_dvd_of_not_dvd (by decide) (by decide)
+  simp [accelerate, h]
 
 /-- 27 的前 5 步：奇、偶、奇、偶、偶。 -/
 example : (affState 27 5).a = 2 := by decide

@@ -7,7 +7,6 @@ module
 
 public import Collatz.Basic
 public import Collatz.Orbit
-public import Collatz.Util
 public import Collatz.Stopping
 public import Collatz.Parity
 public import Collatz.Cycle
