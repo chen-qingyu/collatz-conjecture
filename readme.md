@@ -315,6 +315,9 @@ q = 3 恰好是"平均收缩"里最小的非平凡整数，这大概是它可能
 - `notes/undecidability.md`：3x+1 与停机问题 / 不可判定性的逻辑分析：固定映射的算法
   不可判定性与猜想为真不相容；广义 Collatz 的 Π⁰₂-完全性；计算等价性 / 不可约性能否
   用作证明的讨论；以及「ZFC 可能证不出 C、需要新公理」这一元猜想的记录与检验路线。
+- `papers/arxiv-1909.03562/`：Terence Tao, *Almost all orbits of the Collatz map attain
+  almost bounded values*（arXiv:1909.03562v7；期刊版 *Forum Math. Pi* 10 (2022), e12）
+  的 PDF 与元数据 README。
 - `papers/zenodo-25077247/`：预印本《FR (Function-of-R) Decoupling-by-Bisection Framework》
   （Zenodo，DOI [10.5281/zenodo.25077247](https://doi.org/10.5281/zenodo.25077247)）的中英文 PDF、
   配套 `collatz.c` 与 `FR_Collatz.lean`。这是框架性预印本，本身不证明 Collatz 猜想，
